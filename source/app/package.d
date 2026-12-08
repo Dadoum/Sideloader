@@ -78,13 +78,21 @@ ProvisioningData initializeADI(string configurationPath) {
         import std.range;
         import std.uni;
         import std.uuid;
-        device.serverFriendlyDescription = "<MacBookPro13,2> <macOS;13.1;22C65> <com.apple.AuthKit/1 (com.apple.akd/1.0)>";
+        device.serverFriendlyDescription = androidClientInfo;
         device.uniqueDeviceIdentifier = randomUUID().toString().toUpper();
         device.adiIdentifier = (cast(ubyte[]) rndGen.take(2).array()).toHexString().toLower();
         device.localUserUUID = (cast(ubyte[]) rndGen.take(8).array()).toHexString().toUpper();
         log.info("Device created successfully.");
     }
     log.debug_("Device OK.");
+
+    // Devices created by older versions claimed to be a Mac. Apple only accepts
+    // Anisette data from the Android ADI libraries when the request claims the
+    // same platform, so bring the stored description in line.
+    if (device.serverFriendlyDescription != androidClientInfo) {
+        log.info("Updating device description to match the Android ADI libraries...");
+        device.serverFriendlyDescription = androidClientInfo;
+    }
 
     auto adi = new ADI(configurationPath.buildPath("lib"));
     adi.provisioningPath = configurationPath;

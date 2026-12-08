@@ -131,7 +131,7 @@ package class AppleAccount {
 
                 "X-Apple-Identity-Token": identityToken,
 
-                "X-Mme-Client-Info": device.serverFriendlyDescription,
+                "X-Mme-Client-Info": androidClientInfo,
 
                 "User-Agent": applicationInformation.applicationName
             ]);
@@ -207,13 +207,13 @@ package class AppleAccount {
         request.sslSetVerifyPeer(false); // FIXME: SSL pin
 
         request.addHeaders([
-            "Content-Type": "text/x-xml-plist",
-            "Accept": "text/x-xml-plist",
+            "Content-Type": "text/xml",
+            "Accept": "text/xml",
 
             // "X-Mme-Device-Id": device.uniqueDeviceIdentifier,
-            // on macOS, MMe for the Client-Info header is written with 2 caps, while on Windows it is Mme...
-            // and HTTP headers are supposed to be case-insensitive in the HTTP spec...
-            "X-Mme-Client-Info": device.serverFriendlyDescription,
+            // Apple rejects a sign-in whose claimed platform does not match the
+            // Anisette data, and ours comes from the Android ADI libraries.
+            "X-Mme-Client-Info": androidClientInfo,
             // "X-Apple-I-MD-LU": device.localUserUUID
 
             "User-Agent": applicationInformation.applicationName
@@ -377,7 +377,18 @@ package class AppleAccount {
             string request3Str = request3.toXml();
             log.trace(request3Str);
 
-            auto response3Str = request.post(urls["gsService"], request3Str).responseBody().data!string();
+            // Apple only issues the Xcode token when this request claims a Mac,
+            // even though the sign-in above had to claim Android (else -80046).
+            Request tokenRequest = Request();
+            tokenRequest.sslSetVerifyPeer(false); // FIXME: SSL pin
+            tokenRequest.addHeaders(cast(string[string]) [
+                "Content-Type": "text/xml",
+                "Accept": "text/xml",
+                "X-Mme-Client-Info": macClientInfo,
+                "User-Agent": "akd/1.0 CFNetwork/808.1.4"
+            ]);
+            tokenRequest.addHeaders(applicationInformation.headers);
+            auto response3Str = tokenRequest.post(urls["gsService"], request3Str, "text/xml").responseBody().data!string();
             log.trace(response3Str);
 
             auto response3 = Plist.fromXml(response3Str)["Response"].dict();
@@ -471,8 +482,8 @@ package class AppleAccount {
 
         rq.sslSetVerifyPeer(false); // FIXME: SSL pin
         rq.addHeaders(cast(string[string]) [
-            "Content-Type": "text/x-xml-plist",
-            "Accept": "text/x-xml-plist",
+            "Content-Type": "text/xml",
+            "Accept": "text/xml",
             "Accept-Language": "en-us",
             "User-Agent": appInfo.applicationName,
 
@@ -485,7 +496,8 @@ package class AppleAccount {
             "X-Apple-I-MD-RINFO": RINFO,
 
             "X-Mme-Device-Id": device.uniqueDeviceIdentifier(),
-            "X-Mme-Client-Info": device.serverFriendlyDescription(),
+            // The developer services token is bound to the Mac claim it was issued for.
+            "X-Mme-Client-Info": macClientInfo,
 
             "X-Apple-I-Client-Time": time.stripMilliseconds().toISOExtString(),
             "X-Apple-Locale": locale(),
@@ -496,7 +508,7 @@ package class AppleAccount {
         rq.addHeaders(appInfo.headers);
         Response httpResponse;
         if (request !is null) {
-            httpResponse = rq.post(url, request.toXml(), "text/x-xml-plist");
+            httpResponse = rq.post(url, request.toXml(), "text/xml");
         } else {
             httpResponse = rq.get(url);
         }
