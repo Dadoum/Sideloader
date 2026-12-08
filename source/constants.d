@@ -38,3 +38,12 @@ otxruY0YQrk2lkMyxst2mTU22FbGmF3Db6V+lcLVegoCIGZ4kvJnpCMN6Am9zCEx
 EKC9vrXdTN1GA5mZ
 -----END CERTIFICATE-----";
 enum nativesUrl = "https://apps.mzstatic.com/content/android-apple-music-apk/applemusic.apk";
+
+// Apple checks that the platform claimed in X-MMe-Client-Info matches the one
+// that minted the Anisette data. Provision/ADI uses the libraries from Apple
+// Music for Android, so the Apple ID sign-in has to claim an Android device.
+enum androidClientInfo = "<Pixel 8><Android; 14; UQ1A.240205.004><com.apple.AuthKit/1 (com.apple.android.music/4.9.6)>";
+
+// The Xcode token request and everything Apple's developer services see after
+// it must claim a Mac, otherwise Apple answers -80046.
+enum macClientInfo = "<MacBookPro13,2> <macOS;13.1;22C65> <com.apple.AuthKit/1 (com.apple.akd/1.0)>";
