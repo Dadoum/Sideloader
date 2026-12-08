@@ -11,6 +11,8 @@ import requests;
 
 import provision;
 
+import server.remoteanisette;
+
 import constants;
 
 struct ProvisioningData {
@@ -68,6 +70,7 @@ bool downloadAndInstallDeps(string configurationPath, bool delegate(float progre
 
 ProvisioningData initializeADI(string configurationPath) {
     auto log = getLogger();
+    setAnisetteConfigurationPath(configurationPath);
     auto device = new Device(configurationPath.buildPath("device.json"));
 
     if (!device.initialized) {
@@ -98,7 +101,9 @@ ProvisioningData initializeADI(string configurationPath) {
     adi.provisioningPath = configurationPath;
     adi.identifier = device.adiIdentifier;
 
-    if (!adi.isMachineProvisioned(-2)) {
+    if (remoteAnisetteEnabled()) {
+        log.info("Using a remote Anisette server; skipping local device provisioning.");
+    } else if (!adi.isMachineProvisioned(-2)) {
         log.info("Provisioning device...");
 
         ProvisioningSession provisioningSession = new ProvisioningSession(adi, device);
